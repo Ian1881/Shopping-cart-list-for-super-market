@@ -5,6 +5,11 @@ const addBtn = document.getElementById('add-btn');
 const clearBtn = document.getElementById('clear-btn');
 const shoppingList = document.getElementById('shopping-list');
 const filter = document.getElementById('filter-input');
+const compareModal = document.getElementById('compare-modal');
+const compareList = document.getElementById('comparison-list');
+const saveBtn = document.getElementById('save-btn');
+const openCompareModalBtn = document.getElementById('compare-btn');
+const cleanPrevList = document.getElementById('clear-prev-btn');
 
 class NewItem {
   // Add new Item
@@ -21,6 +26,7 @@ class NewItem {
 }
 
 class App {
+  #compareArr = JSON.parse(localStorage.getItem('compareItems')) || [];
   #arrData = JSON.parse(localStorage.getItem('savedItems')) || [];
   #listArr = this.#arrData.map(
     arr => new NewItem(arr.description, arr.price, arr.qty, arr.id),
@@ -36,6 +42,13 @@ class App {
     shoppingList.addEventListener('click', this._changeQty.bind(this));
     clearBtn.addEventListener('click', this._clearList.bind(this));
     filter.addEventListener('input', this._filterList.bind(this));
+    saveBtn.addEventListener('click', this._saveComparison.bind(this));
+    openCompareModalBtn.addEventListener(
+      'click',
+      this._showComparisonModal.bind(this),
+    );
+    compareModal.addEventListener('click', this._closeModal.bind(this));
+    cleanPrevList.addEventListener('click', this._clearPrevList.bind(this));
   }
 
   // add product to list
@@ -117,7 +130,7 @@ class App {
               </p>
             </div>
           </li>`;
-      shoppingList.insertAdjacentHTML('beforeend', html);
+      shoppingList.insertAdjacentHTML('afterbegin', html);
     });
     itemDesc.value = '';
     itemPrice.value = '';
@@ -230,6 +243,74 @@ class App {
       <span class="text-xs text-gray-400 italic">Agrega un artículo arriba</span>
     </li>`;
     shoppingList.insertAdjacentHTML('beforeend', html);
+  }
+
+  _saveComparison() {
+    if (this.#listArr.length === 0) return;
+    if (
+      confirm('Esta accion eliminara tu lista anterior, quieres continuar?')
+    ) {
+      this.#compareArr = JSON.parse(JSON.stringify(this.#listArr));
+      localStorage.setItem('compareItems', JSON.stringify(this.#compareArr));
+      saveBtn.textContent = 'Listo!';
+      setTimeout(() => {
+        saveBtn.textContent = 'Guardar Lista';
+      }, 3000);
+    }
+  }
+
+  _showComparisonModal() {
+    if (this.#compareArr.length === 0) {
+      alert('No hay listas guardadas!');
+      return;
+    }
+    compareList.innerHTML = '';
+
+    const totalSpent = this.#compareArr.reduce((acc, cur) => {
+      return acc + cur.total;
+    }, 0);
+
+    document.querySelector('.prev-car-total').textContent =
+      `Total Anterior: C$${totalSpent.toFixed(2)}`;
+    this.#compareArr.forEach(el => {
+      const html = `<li data-id="${el.id}" class="relative bg-white p-4 pr-8 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between">
+              <div class="flex-1">
+              <p class="font-bold text-gray-800 text-lg product-name">${el.description}</p>
+              <p class="text-sm text-gray-400">
+                C$<span class="unit-price">${el.price.toFixed(2)}</span>/c.u.
+              </p>
+              </div>
+                <div class="text-left min-w-[4.5rem]"><span class="w-8 text-center font-bold text-gray-500">X ${el.qty}</span></div>
+                <div class="text-right min-w-[4.5rem]">
+                <p class="font-bold text-indigo-600 text-lg item-total">
+                C$${el.total.toFixed(2)}
+              </p>
+            </div>
+          </li>`;
+
+      compareList.insertAdjacentHTML('afterbegin', html);
+    });
+    compareModal.classList.remove('hidden');
+  }
+
+  _closeModal(e) {
+    const target = e.target;
+
+    if (
+      target.classList.contains('close-modal-btn') ||
+      target.classList.contains('modal-view')
+    ) {
+      compareModal.classList.add('hidden');
+    }
+  }
+
+  _clearPrevList() {
+    if (confirm('Quieres limpiar la lista guardada?')) {
+      this.#compareArr = [];
+      localStorage.removeItem('compareItems');
+      compareList.innerHTML = '';
+      compareModal.classList.add('hidden');
+    }
   }
 }
 const appLoad = new App();
