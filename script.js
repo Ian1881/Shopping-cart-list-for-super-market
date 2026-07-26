@@ -10,6 +10,7 @@ const compareList = document.getElementById('comparison-list');
 const saveBtn = document.getElementById('save-btn');
 const openCompareModalBtn = document.getElementById('compare-btn');
 const cleanPrevList = document.getElementById('clear-prev-btn');
+const compareFilter = document.getElementById('filter-compare-input');
 
 class NewItem {
   // Add new Item
@@ -49,6 +50,7 @@ class App {
     );
     compareModal.addEventListener('click', this._closeModal.bind(this));
     cleanPrevList.addEventListener('click', this._clearPrevList.bind(this));
+    compareFilter.addEventListener('input', this._compareFilter.bind(this));
   }
 
   // add product to list
@@ -247,15 +249,24 @@ class App {
 
   _saveComparison() {
     if (this.#listArr.length === 0) return;
-    if (
-      confirm('Esta accion eliminara tu lista anterior, quieres continuar?')
-    ) {
+    if (this.#compareArr.length === 0) {
       this.#compareArr = JSON.parse(JSON.stringify(this.#listArr));
       localStorage.setItem('compareItems', JSON.stringify(this.#compareArr));
       saveBtn.textContent = 'Listo!';
       setTimeout(() => {
         saveBtn.textContent = 'Guardar Lista';
       }, 3000);
+    } else if (this.#compareArr.length > 0) {
+      if (
+        confirm('Esta accion eliminara tu lista anterior, quieres continuar?')
+      ) {
+        this.#compareArr = JSON.parse(JSON.stringify(this.#listArr));
+        localStorage.setItem('compareItems', JSON.stringify(this.#compareArr));
+        saveBtn.textContent = 'Listo!';
+        setTimeout(() => {
+          saveBtn.textContent = 'Guardar Lista';
+        }, 3000);
+      }
     }
   }
 
@@ -264,15 +275,17 @@ class App {
       alert('No hay listas guardadas!');
       return;
     }
-    compareList.innerHTML = '';
+    this._modalUIUpdate(this.#compareArr);
+  }
 
-    const totalSpent = this.#compareArr.reduce((acc, cur) => {
+  _modalUIUpdate(arr) {
+    compareList.innerHTML = '';
+    const totalSpent = arr.reduce((acc, cur) => {
       return acc + cur.total;
     }, 0);
-
     document.querySelector('.prev-car-total').textContent =
       `Total Anterior: C$${totalSpent.toFixed(2)}`;
-    this.#compareArr.forEach(el => {
+    arr.forEach(el => {
       const html = `<li data-id="${el.id}" class="relative bg-white p-4 pr-8 rounded-lg shadow-sm border border-gray-100 flex items-center justify-between">
               <div class="flex-1">
               <p class="font-bold text-gray-800 text-lg product-name">${el.description}</p>
@@ -301,6 +314,7 @@ class App {
       target.classList.contains('modal-view')
     ) {
       compareModal.classList.add('hidden');
+      compareFilter.value = '';
     }
   }
 
@@ -311,6 +325,15 @@ class App {
       compareList.innerHTML = '';
       compareModal.classList.add('hidden');
     }
+  }
+
+  _compareFilter(e) {
+    const search = e.target.value.toLowerCase();
+    const filteredArr = this.#compareArr.filter(obj =>
+      obj.description.toLowerCase().includes(search),
+    );
+    this._modalUIUpdate(filteredArr);
+    // console.log(filteredArr);
   }
 }
 const appLoad = new App();
